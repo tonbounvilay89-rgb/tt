@@ -1,0 +1,872 @@
+﻿<!DOCTYPE html>
+<html lang="lo">
+<head>
+    <!-- ບັງຄັບໃຫ້ Web Server ແລະ Browser ອ່ານພາສາລາວ UTF-8 ຢ່າງຖືກຕ້ອງ ປ້ອງກັນຕົວໜັງສືຕ່າງດ້າວເທິງ GitHub -->
+    <meta charset="UTF-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ລະບົບຕິດຕາມມື້ພັກ-ມື້ລາ ພະນັກງານ Call Center</title>
+    <!-- Load Tailwind CSS for modern responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Load SheetJS for Excel Generation -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        /* ປັບປຸງການກຳນົດ Font Noto Sans Lao ໃຫ້ກັບທຸກອົງປະກອບເພື່ອຄວາມເປັນເອກະພາບ */
+        body, input, select, textarea, button, table, span, p, h1, h2, h3, h4, h5, h6 {
+            font-family: 'Noto Sans Lao', 'Phetsarath OT', 'DokChampa', sans-serif !important;
+            background-color: #f8fafc; /* Slate 50 */
+        }
+        body {
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col items-center py-8 px-4 sm:px-6 lg:px-8">
+
+    <div class="max-w-6xl w-full space-y-6">
+        
+        <!-- Header Section -->
+        <div class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-2xl p-6 sm:p-8 shadow-lg relative overflow-hidden">
+            <div class="absolute -right-10 -bottom-10 opacity-10">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-48 w-48" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.94.725l.548 2.2a1 1 0 00.906.717H15a1 1 0 01.906.717l.548 2.2a1 1 0 01.94.725H21a2 2 0 012 2v11a2 2 0 01-2 2H5a2 2 0 01-2-2V5z" />
+                </svg>
+            </div>
+            <div class="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div>
+                    <span class="bg-blue-500/30 text-blue-100 text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wider">Call Center Department</span>
+                    <h1 class="text-2xl sm:text-3xl font-bold mt-1">ລະບົບຕິດຕາມມື້ພັກ ແລະ ມື້ລາ ພະນັກງານ</h1>
+                    <p class="text-blue-100/80 text-sm mt-1">ຈັດການວັນພັກປະຈຳອາທິດ, ໃບລາ ແລະ ສະຫຼຸບລາຍງານສະຖິຕິປະຈຳເດືອນອອກເປັນ Excel</p>
+                </div>
+                <div class="bg-white/10 backdrop-blur-md rounded-xl p-4 text-center border border-white/10 w-full md:w-auto font-sans">
+                    <p class="text-xs text-blue-200">ວັນທີປະຈຸບັນ</p>
+                    <p id="currentLiveDate" class="text-lg font-bold"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter & Report Export Controls -->
+        <div class="bg-white rounded-xl shadow-sm p-4 border border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-semibold text-slate-500">ຕົວຕອງຂໍ້ມູນວັນທີ:</span>
+                <button id="filterBtnAll" onclick="setFilter('all')" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-blue-600 text-white shadow-sm">
+                    ທັງໝົດ
+                </button>
+                <button id="filterBtnToday" onclick="setFilter('today')" class="px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200">
+                    ສະເພາະມື້ນີ້
+                </button>
+                <div class="flex items-center gap-2 ml-2">
+                    <input type="date" id="filterDate" onchange="handleDateFilterChange(this.value)" class="px-3 py-1.5 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+            </div>
+            
+            <!-- Excel Export Tools Section -->
+            <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 flex flex-wrap items-center gap-3 w-full lg:w-auto">
+                <span class="text-xs font-bold text-indigo-700 uppercase tracking-wide flex items-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    ອອກລາຍງານປະຈຳເດືອນ:
+                </span>
+                <div class="flex items-center gap-2">
+                    <select id="reportMonth" class="px-2 py-1 border border-slate-200 rounded text-xs bg-white focus:ring-1 focus:ring-blue-500 outline-none">
+                        <option value="01">ມັງກອນ (01)</option>
+                        <option value="02">ກຸມພາ (02)</option>
+                        <option value="03">ມີນາ (03)</option>
+                        <option value="04">ເມສາ (04)</option>
+                        <option value="05">ພຶດສະພາ (05)</option>
+                        <option value="06">ມິຖຸນາ (06)</option>
+                        <option value="07">ກໍລະກົດ (07)</option>
+                        <option value="08">ສິງຫາ (08)</option>
+                        <option value="09">ກັນຍາ (09)</option>
+                        <option value="10">ຕຸລາ (10)</option>
+                        <option value="11">ພະຈິກ (11)</option>
+                        <option value="12">ທັນວາ (12)</option>
+                    </select>
+                    <select id="reportYear" class="px-2 py-1 border border-slate-200 rounded text-xs bg-white focus:ring-1 focus:ring-blue-500 outline-none">
+                        <!-- Will be dynamically populated -->
+                    </select>
+                    <button onclick="exportToExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-3 py-1.5 rounded text-xs transition-colors flex items-center gap-1.5 shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Export Excel
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Workspace: Form, Stats & Table -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left Column: Form & Live Stats -->
+            <div class="lg:col-span-1 space-y-6">
+                
+                <!-- Register Leave Form Card -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 sm:p-6">
+                    <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        ລົງທະບຽນ ພັກ/ລາ
+                    </h2>
+                    <form id="leaveForm" class="space-y-4">
+                        <div>
+                            <label for="empName" class="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wide">ຊື່ພະນັກງານ</label>
+                            <input type="text" id="empName" required placeholder="ປ້ອນຊື່ ແລະ ນາມສະກຸນ" class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-shadow text-sm">
+                        </div>
+                        
+                        <div>
+                            <label for="empShift" class="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wide">ກ້າເຮັດວຽກ (Shift)</label>
+                            <select id="empShift" required class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-shadow bg-white text-sm">
+                                <option value="" disabled selected>ເລືອກກ້າເຮັດວຽກ</option>
+                                <option value="shift1">ກ້າເຊົ້າ (07:00 - 14:00)</option>
+                                <option value="shift2">ກ້າສວຍ (14:00 - 21:00)</option>
+                                <option value="shift3">ກ້າຄໍ່າ (21:00 - 07:00)</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="leaveDate" class="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wide">ວັນທີພັກ/ລາ</label>
+                                <input type="date" id="leaveDate" required class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-sm">
+                            </div>
+                            <div>
+                                <label for="leaveType" class="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wide">ປະເພດການພັກ/ລາ</label>
+                                <select id="leaveType" required class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white text-sm">
+                                    <option value="dayoff">ພັກປະຈຳອາທິດ</option>
+                                    <option value="sick">ລາປ່ວຍ</option>
+                                    <option value="personal">ລາກິດ</option>
+                                    <option value="annual">ລາພັກຮ້ອນ</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="leaveReason" class="block text-xs font-semibold text-slate-600 mb-1 uppercase tracking-wide">ໝາຍເຫດ / ເຫດຜົນ (ຖ້າມີ)</label>
+                            <textarea id="leaveReason" rows="2" placeholder="ລະບຸເຫດຜົນການລາພັກ..." class="w-full px-4 py-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-shadow text-sm resize-none"></textarea>
+                        </div>
+
+                        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 px-4 rounded-xl shadow-md shadow-indigo-200 transition-all flex justify-center items-center text-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
+                            </svg>
+                            <b><b>ບັນທຶກວັນພັກ-ວັນລາ</b></b>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Coverage Status Card -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 sm:p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            ສະຖິຕິຄົນພັກ/ລາ
+                        </h2>
+                        <span id="statsTargetDate" class="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-1 rounded">ທັງໝົດ</span>
+                    </div>
+                    
+                    <p class="text-xs text-slate-400 mb-4 leading-relaxed">ສະແດງຈຳນວນພະນັກງານທີ່ບໍ່ຢູ່ປະຕິບັດການໃນແຕ່ລະກ້າ (ຕົວເລກຍິ່ງຫຼາຍ ແປວ່າມີຄົນປະຈຳການໃນກ້ານັ້ນໜ້ອຍລົງ).</p>
+                    
+                    <div id="statsContainer" class="space-y-4">
+                        <!-- Stats will be rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Monthly Statistics Summary Dashboard -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 sm:p-6">
+                    <h2 class="text-base font-bold text-slate-800 mb-3 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.003 9.003 0 1020.945 13H11V3.055z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z" />
+                        </svg>
+                        ສະຫຼຸບພາບລວມປະຈຳເດືອນນີ້
+                    </h2>
+                    <div class="grid grid-cols-2 gap-3 text-center">
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                            <p class="text-[11px] text-slate-500 font-medium">ລວມການພັກ/ລາ</p>
+                            <p id="monthlyTotalCount" class="text-xl font-bold text-slate-800 mt-1">0</p>
+                        </div>
+                        <div class="bg-indigo-50/50 p-3 rounded-xl border border-indigo-50">
+                            <p class="text-[11px] text-indigo-600 font-medium">ລາຫຼາຍສຸດໃນກ້າ</p>
+                            <p id="monthlyMaxShift" class="text-xs font-bold text-indigo-800 mt-2 truncate">-</p>
+                        </div>
+                    </div>
+                    <div class="mt-4 space-y-2">
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-500">🏖️ ພັກປະຈຳອາທິດ:</span>
+                            <span id="monthlyCountDayoff" class="font-bold text-slate-700">0 ຄັ້ງ</span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-500">🤒 ລາປ່ວຍ:</span>
+                            <span id="monthlyCountSick" class="font-bold text-rose-600">0 ຄັ້ງ</span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-500">✍️ ລາກິດ:</span>
+                            <span id="monthlyCountPersonal" class="font-bold text-amber-600">0 ຄັ້ງ</span>
+                        </div>
+                        <div class="flex justify-between items-center text-xs">
+                            <span class="text-slate-500">✈️ ລາພັກຮ້ອນ:</span>
+                            <span id="monthlyCountAnnual" class="font-bold text-violet-600">0 ຄັ້ງ</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Leaves Table -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden flex flex-col h-full max-h-[800px]">
+                    <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800 flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                                ຕາຕະລາງພະນັກງານພັກ-ລາ
+                            </h2>
+                            <p id="tableSubTitle" class="text-xs text-slate-400 mt-0.5">ສະແດງລາຍຊື່ທັງໝົດໃນລະບົບ</p>
+                        </div>
+                        <span id="totalLeavesCount" class="bg-indigo-50 text-indigo-700 text-xs font-bold px-3 py-1.5 rounded-full border border-indigo-100">
+                            ລວມ: 0 ລາຍການ
+                        </span>
+                    </div>
+                    
+                    <!-- Table area -->
+                    <div class="overflow-x-auto flex-grow">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs font-bold uppercase tracking-wider border-b border-slate-100">
+                                    <th class="py-3 px-4 font-semibold text-center w-12">ລ/ດ</th>
+                                    <th class="py-3 px-4 font-semibold">ພະນັກງານ</th>
+                                    <th class="py-3 px-4 font-semibold">ກ້າເຮັດວຽກ</th>
+                                    <th class="py-3 px-4 font-semibold">ວັນທີ</th>
+                                    <th class="py-3 px-4 font-semibold">ປະເພດການລາ</th>
+                                    <th class="py-3 px-4 font-semibold">ໝາຍເຫດ / ເຫດຜົນ</th>
+                                    <th class="py-3 px-4 font-semibold text-center w-16">ຈັດການ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaveTableBody" class="divide-y divide-slate-100 text-sm">
+                                <!-- Table rows will be inserted dynamically -->
+                            </tbody>
+                        </table>
+                        
+                        <!-- Empty State -->
+                        <div id="emptyState" class="hidden py-16 flex-col items-center justify-center text-center px-4">
+                            <div class="bg-slate-50 p-4 rounded-full mb-4 text-slate-300">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2H-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+                                </svg>
+                            </div>
+                            <p class="text-slate-600 font-semibold">ບໍ່ມີຂໍ້ມູນການພັກ-ລາ</p>
+                            <p class="text-slate-400 text-xs mt-1">ບໍ່ພົບລາຍການພັກ ຫຼື ລາພັກຕາມເງື່ອນໄຂທີ່ເລືອກ</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Message Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 transform translate-y-full opacity-0 transition-all duration-300 flex items-center p-4 mb-4 text-slate-700 bg-white rounded-xl shadow-xl border border-slate-100 z-50 max-w-sm" role="alert">
+        <div id="toastIcon" class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-emerald-500 bg-emerald-50 rounded-lg">
+            <!-- Icon is dynamically replaced -->
+        </div>
+        <div class="ms-3 text-sm font-medium text-slate-600" id="toastMessage">ບັນທຶກສຳເລັດແລ້ວ.</div>
+    </div>
+
+    <script>
+        // --- 1. CONFIGURATION & STATE ---
+        
+        // Define Shifts based on Call Center requirements
+        const SHIFTS = {
+            'shift1': { label: 'ກ້າເຊົ້າ (07:00 - 14:00)', bg: 'bg-emerald-50 text-emerald-700 border-emerald-100', barBg: 'bg-emerald-500' },
+            'shift2': { label: 'ກ້າສວຍ (14:00 - 21:00)', bg: 'bg-amber-50 text-amber-700 border-amber-100', barBg: 'bg-amber-500' },
+            'shift3': { label: 'ກ້າຄໍ່າ (21:00 - 07:00)', bg: 'bg-indigo-50 text-indigo-700 border-indigo-100', barBg: 'bg-indigo-500' }
+        };
+
+        // Define Leave Types
+        const LEAVE_TYPES = {
+            'dayoff': { label: 'ພັກປະຈຳອາທິດ', badge: 'bg-sky-50 text-sky-700 border-sky-100' },
+            'sick': { label: 'ລາປ່ວຍ', badge: 'bg-rose-50 text-rose-700 border-rose-100' },
+            'personal': { label: 'ລາກິດ', badge: 'bg-yellow-50 text-yellow-800 border-yellow-100' },
+            'annual': { label: 'ລາພັກຮ້ອນ', badge: 'bg-violet-50 text-violet-700 border-violet-100' }
+        };
+
+        // State Store
+        let leaves = JSON.parse(localStorage.getItem('ccLeaveSchedulerData')) || [];
+        let currentFilter = 'all'; // 'all', 'today', 'specific'
+        let selectedFilterDate = ''; // YYYY-MM-DD
+
+        // Mock data to pre-populate if empty
+        const mockLeaves = [
+            { id: '1', name: 'ສົມພອນ ໄຊຍະວົງ', shift: 'shift1', date: getFormattedDate(0), type: 'dayoff', reason: 'ພັກຜ່ອນປະຈຳອາທິດ' },
+            { id: '2', name: 'ມະນີວັນ ແກ້ວມະນີ', shift: 'shift2', date: getFormattedDate(0), type: 'sick', reason: 'ເປັນໄຂ້ຫວັດໃຫຍ່' },
+            { id: '3', name: 'ອານຸສອນ ພົມມະຈັນ', shift: 'shift3', date: getFormattedDate(1), type: 'annual', reason: 'ໄປທຸລະກິດຕ່າງແຂວງ' },
+            { id: '4', name: 'ວຽງສະຫວັນ ແສງຈັນ', shift: 'shift1', date: getFormattedDate(-10), type: 'personal', reason: 'ຕິດທຸລະກິດຄອບຄົວ' },
+            { id: '5', name: 'ທອງດີ ສີຫາລາດ', shift: 'shift3', date: getFormattedDate(-15), type: 'dayoff', reason: 'ພັກຜ່ອນ' }
+        ];
+
+        if (leaves.length === 0) {
+            leaves = mockLeaves;
+            localStorage.setItem('ccLeaveSchedulerData', JSON.stringify(leaves));
+        }
+
+        // --- 2. DOM ELEMENTS ---
+        const leaveForm = document.getElementById('leaveForm');
+        const leaveTableBody = document.getElementById('leaveTableBody');
+        const emptyState = document.getElementById('emptyState');
+        const totalLeavesCountEl = document.getElementById('totalLeavesCount');
+        const statsContainer = document.getElementById('statsContainer');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        const toastIcon = document.getElementById('toastIcon');
+        const currentLiveDateEl = document.getElementById('currentLiveDate');
+        const filterDateInput = document.getElementById('filterDate');
+        const filterBtnAll = document.getElementById('filterBtnAll');
+        const filterBtnToday = document.getElementById('filterBtnToday');
+        const statsTargetDateEl = document.getElementById('statsTargetDate');
+        const tableSubTitleEl = document.getElementById('tableSubTitle');
+        const reportMonthEl = document.getElementById('reportMonth');
+        const reportYearEl = document.getElementById('reportYear');
+        
+        // Monthly statistics elements
+        const monthlyTotalCountEl = document.getElementById('monthlyTotalCount');
+        const monthlyMaxShiftEl = document.getElementById('monthlyMaxShift');
+        const monthlyCountDayoffEl = document.getElementById('monthlyCountDayoff');
+        const monthlyCountSickEl = document.getElementById('monthlyCountSick');
+        const monthlyCountPersonalEl = document.getElementById('monthlyCountPersonal');
+        const monthlyCountAnnualEl = document.getElementById('monthlyCountAnnual');
+
+        // --- 3. HELPER FUNCTIONS ---
+        
+        // Helper to format date relative to today (for mock data)
+        function getFormattedDate(offsetDays) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
+        }
+
+        // Format Lao Date String for UI display (e.g., 19/05/2026)
+        function formatLaoDate(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        // Format Lao Date for Excel compatibility (using Slash / instead of dash -)
+        function formatLaoDateExcel(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            return `${parts[2]}/${parts[1]}/${parts[0]}`;
+        }
+
+        // Format Date to long Lao style
+        function formatLaoLongDate(dateObj) {
+            const months = ['ມັງກອນ', 'ກຸມພາ', 'ມີນາ', 'ເມສາ', 'ພຶດສະພາ', 'ມິຖຸນາ', 'ກໍລະກົດ', 'ສິງຫາ', 'ກັນຍາ', 'ຕຸລາ', 'ພະຈິກ', 'ທັນວາ'];
+            const day = dateObj.getDate();
+            const month = months[dateObj.getMonth()];
+            return `${day} ${month} ${dateObj.getFullYear()}`;
+        }
+
+        // --- 4. RENDER FUNCTIONS ---
+
+        // Render current date on top card
+        function renderLiveDate() {
+            const now = new Date();
+            currentLiveDateEl.textContent = formatLaoLongDate(now);
+            
+            // Set default date inputs to today
+            const todayStr = getFormattedDate(0);
+            document.getElementById('leaveDate').value = todayStr;
+            filterDateInput.value = todayStr;
+            selectedFilterDate = todayStr;
+
+            // Setup Report Export Month & Year selects
+            const currentYear = now.getFullYear();
+            const currentMonth = String(now.getMonth() + 1).padStart(2, '0');
+            reportMonthEl.value = currentMonth;
+
+            // Populate Year select (-2 to +1 years relative to current)
+            reportYearEl.innerHTML = '';
+            for (let y = currentYear - 2; y <= currentYear + 1; y++) {
+                const opt = document.createElement('option');
+                opt.value = y;
+                opt.textContent = y;
+                if (y === currentYear) opt.selected = true;
+                reportYearEl.appendChild(opt);
+            }
+        }
+
+        // Core UI Update Dispatcher
+        function updateUI() {
+            // Filter lists based on selected view state
+            let filteredLeaves = [...leaves];
+            let activeDateLabel = 'ທັງໝົດ';
+
+            if (currentFilter === 'today') {
+                const todayStr = getFormattedDate(0);
+                filteredLeaves = leaves.filter(item => item.date === todayStr);
+                activeDateLabel = `ມື້ນີ້ (${formatLaoDate(todayStr)})`;
+                tableSubTitleEl.textContent = `ສະແດງລາຍການພັກ-ລາ ຂອງມື້ນີ້`;
+            } else if (currentFilter === 'specific') {
+                filteredLeaves = leaves.filter(item => item.date === selectedFilterDate);
+                activeDateLabel = formatLaoDate(selectedFilterDate);
+                tableSubTitleEl.textContent = `ສະແດງລາຍການພັກ-ລາ ຂອງວັນທີ ${activeDateLabel}`;
+            } else {
+                tableSubTitleEl.textContent = `ສະແດງລາຍການພັກ-ລາ ທັງໝົດໃນລະບົບ`;
+            }
+
+            statsTargetDateEl.textContent = activeDateLabel;
+
+            renderTable(filteredLeaves);
+            renderStats(filteredLeaves);
+            renderMonthlySummary();
+            
+            totalLeavesCountEl.textContent = `ລວມ: ${filteredLeaves.length} ລາຍການ`;
+            
+            // Save state
+            localStorage.setItem('ccLeaveSchedulerData', JSON.stringify(leaves));
+        }
+
+        // Render Leaves Table
+        function renderTable(dataList) {
+            leaveTableBody.innerHTML = '';
+            
+            if (dataList.length === 0) {
+                leaveTableBody.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                emptyState.classList.add('flex');
+            } else {
+                leaveTableBody.classList.remove('hidden');
+                emptyState.classList.add('hidden');
+                emptyState.classList.remove('flex');
+
+                // Sort by date (descending to show latest first), then by shift
+                const sorted = [...dataList].sort((a, b) => {
+                    if (a.date !== b.date) {
+                        return b.date.localeCompare(a.date);
+                    }
+                    return a.shift.localeCompare(b.shift);
+                });
+
+                sorted.forEach((item, index) => {
+                    const shiftDetails = SHIFTS[item.shift] || { label: item.shift, bg: 'bg-slate-100 text-slate-800' };
+                    const leaveDetails = LEAVE_TYPES[item.type] || { label: item.type, badge: 'bg-slate-100 text-slate-800' };
+                    
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50/80 transition-colors border-b border-slate-100';
+                    tr.innerHTML = `
+                        <td class="py-4 px-4 text-center font-medium text-slate-400">${index + 1}</td>
+                        <td class="py-4 px-4 font-semibold text-slate-700">${escapeHTML(item.name)}</td>
+                        <td class="py-4 px-4">
+                            <span class="px-2.5 py-1 rounded-lg border text-xs font-semibold ${shiftDetails.bg}">
+                                ${shiftDetails.label}
+                            </span>
+                        </td>
+                        <td class="py-4 px-4 text-slate-600 font-medium">${formatLaoDate(item.date)}</td>
+                        <td class="py-4 px-4">
+                            <span class="px-2.5 py-1 rounded-lg border text-xs font-semibold ${leaveDetails.badge}">
+                                ${leaveDetails.label}
+                            </span>
+                        </td>
+                        <td class="py-4 px-4 text-slate-500 text-xs italic max-w-[200px] truncate" title="${escapeHTML(item.reason || 'ບໍ່ມີ')}">
+                            ${escapeHTML(item.reason) || '<span class="text-slate-300">-</span>'}
+                        </td>
+                        <td class="py-4 px-4 text-center">
+                            <button onclick="deleteLeave('${item.id}')" class="text-rose-500 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 p-2 rounded-xl transition-all inline-flex items-center justify-center" title="ລຶບລາຍການ">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                            </button>
+                        </td>
+                    `;
+                    leaveTableBody.appendChild(tr);
+                });
+            }
+        }
+
+        // Render statistics summary card
+        function renderStats(dataList) {
+            statsContainer.innerHTML = '';
+            
+            // Count absences per shift in the active viewport list
+            const counts = { 'shift1': 0, 'shift2': 0, 'shift3': 0 };
+            dataList.forEach(item => {
+                if (counts[item.shift] !== undefined) {
+                    counts[item.shift]++;
+                }
+            });
+
+            // Find max count to set proportional visual progress bars
+            const maxVal = Math.max(...Object.values(counts), 1);
+
+            Object.keys(SHIFTS).forEach(shiftId => {
+                const shift = SHIFTS[shiftId];
+                const count = counts[shiftId];
+                const percent = (count / maxVal) * 100;
+                
+                // Color alert logic (if too many people are off, show critical color warning)
+                let textAlertColor = 'text-slate-700';
+                if (count >= 3) {
+                    textAlertColor = 'text-rose-600 font-bold';
+                } else if (count > 0) {
+                    textAlertColor = 'text-indigo-600 font-semibold';
+                }
+
+                const html = `
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-xs font-semibold">
+                            <span class="text-slate-600">${shift.label}</span>
+                            <span class="${textAlertColor}">${count} ຄົນບໍ່ຢູ່</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2">
+                            <div class="h-2 rounded-full transition-all duration-500 ${shift.barBg}" style="width: ${percent}%"></div>
+                        </div>
+                        ${count >= 3 ? `<p class="text-[10px] text-rose-500 font-medium">⚠️ ກວດສອບຄວາມພຽງພໍຂອງຄົນໃນກ້ານີ້!</p>` : ''}
+                    </div>
+                `;
+                statsContainer.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        // Render Monthly Summary Dashboard (based on current selected month in export control)
+        function renderMonthlySummary() {
+            const targetMonth = reportMonthEl.value; // "01"-"12"
+            const targetYear = reportYearEl.value; // "2026", etc.
+            
+            // Filter all leaves for this specific month/year
+            const monthlyLeaves = leaves.filter(item => {
+                if (!item.date) return false;
+                const parts = item.date.split('-'); // YYYY-MM-DD
+                return parts[0] === targetYear && parts[1] === targetMonth;
+            });
+
+            // Total count
+            monthlyTotalCountEl.textContent = monthlyLeaves.length;
+
+            // Counts by type
+            const countsByType = { dayoff: 0, sick: 0, personal: 0, annual: 0 };
+            const countsByShift = { shift1: 0, shift2: 0, shift3: 0 };
+
+            monthlyLeaves.forEach(item => {
+                if (countsByType[item.type] !== undefined) countsByType[item.type]++;
+                if (countsByShift[item.shift] !== undefined) countsByShift[item.shift]++;
+            });
+
+            // Update DOM
+            monthlyCountDayoffEl.textContent = `${countsByType.dayoff} ຄັ້ງ`;
+            monthlyCountSickEl.textContent = `${countsByType.sick} ຄັ້ງ`;
+            monthlyCountPersonalEl.textContent = `${countsByType.personal} ຄັ້ງ`;
+            monthlyCountAnnualEl.textContent = `${countsByType.annual} ຄັ້ງ`;
+
+            // Max shift calculation
+            let maxShiftId = '-';
+            let maxCount = 0;
+            Object.keys(countsByShift).forEach(sid => {
+                if (countsByShift[sid] > maxCount) {
+                    maxCount = countsByShift[sid];
+                    maxShiftId = sid;
+                }
+            });
+
+            if (maxCount > 0 && SHIFTS[maxShiftId]) {
+                // Shorten labels for aesthetic dashboard fit
+                const labelMap = {
+                    'shift1': 'ກ້າເຊົ້າ',
+                    'shift2': 'ກ້າສວຍ',
+                    'shift3': 'ກ້າຄໍ່າ'
+                };
+                monthlyMaxShiftEl.textContent = `${labelMap[maxShiftId]} (${maxCount} ຄັ້ງ)`;
+            } else {
+                monthlyMaxShiftEl.textContent = 'ບໍ່ມີຂໍ້ມູນ';
+            }
+        }
+
+        // --- 5. EXCEL EXPORT GENERATION LOGIC ---
+
+        window.exportToExcel = function() {
+            const selectedMonth = reportMonthEl.value;
+            const selectedYear = reportYearEl.value;
+            const monthNames = [
+                'ມັງກອນ', 'ກຸມພາ', 'ມີນາ', 'ເມສາ', 'ພຶດສະພາ', 'ມິຖຸນາ', 
+                'ກໍລະກົດ', 'ສິງຫາ', 'ກັນຍາ', 'ຕຸລາ', 'ພະຈິກ', 'ທັນວາ'
+            ];
+            const monthText = monthNames[parseInt(selectedMonth) - 1];
+
+            // 1. Filter Leaves for target Month/Year
+            const monthlyLeaves = leaves.filter(item => {
+                if (!item.date) return false;
+                const parts = item.date.split('-');
+                return parts[0] === selectedYear && parts[1] === selectedMonth;
+            });
+
+            if (monthlyLeaves.length === 0) {
+                showToast(`ບໍ່ມີຂໍ້ມູນການພັກ-ລາ ໃນເດືອນ ${monthText} ${selectedYear} ເພື່ອອອກລາຍງານ!`, 'error');
+                return;
+            }
+
+            // 2. Prepare Data Structure for Export
+            // We want two sheets: "ລາຍການລະອຽດ" (Detailed Log) and "ສະຫຼຸບລາຍບຸກຄົນ" (Individual Summary)
+
+            // Sheet 1: Detailed List
+            const sheet1Data = [];
+            
+            // Push Title & Headers with decorative spacing
+            sheet1Data.push(["ລາຍງານການພັກ-ລາ ພະນັກງານ Call Center"]);
+            sheet1Data.push([`ປະຈຳເດືອນ: ${monthText} ${selectedYear}`]);
+            sheet1Data.push([]); // Space row
+            sheet1Data.push(["ລຳດັບ", "ຊື່ ແລະ ນາມສະກຸນ", "ກ້າເຮັດວຽກ (Shift)", "ວັນທີ", "ປະເພດການພັກ/ລາ", "ເຫດຜົນ / ໝາຍເຫດ"]);
+
+            // Sort before appending
+            const sortedMonthly = [...monthlyLeaves].sort((a, b) => a.date.localeCompare(b.date));
+            
+            sortedMonthly.forEach((item, index) => {
+                const shiftLabel = SHIFTS[item.shift]?.label || item.shift;
+                const typeLabel = LEAVE_TYPES[item.type]?.label || item.type;
+                sheet1Data.push([
+                    index + 1,
+                    item.name,
+                    shiftLabel,
+                    formatLaoDateExcel(item.date),
+                    typeLabel,
+                    item.reason || '-'
+                ]);
+            });
+
+            // Sheet 2: Summarized Stats per Agent
+            const sheet2Data = [];
+            sheet2Data.push(["ສະຫຼຸບສະຖິຕິການພັກ-ລາ ລາຍບຸກຄົນ"]);
+            sheet2Data.push([`ປະຈຳເດືອນ: ${monthText} ${selectedYear}`]);
+            sheet2Data.push([]); // Space
+            sheet2Data.push(["ລຳດັບ", "ຊື່ ແລະ ນາມສະກຸນ", "ພັກປະຈຳອາທິດ (ຄັ້ງ)", "ລາປ່ວຍ (ຄັ້ງ)", "ລາກິດ (ຄັ້ງ)", "ລາພັກຮ້ອນ (ຄັ້ງ)", "ລວມທັງໝົດ (ຄັ້ງ)"]);
+
+            // Aggregate data by unique staff names
+            const individualSummary = {};
+            monthlyLeaves.forEach(item => {
+                if (!individualSummary[item.name]) {
+                    individualSummary[item.name] = { dayoff: 0, sick: 0, personal: 0, annual: 0, total: 0 };
+                }
+                individualSummary[item.name][item.type]++;
+                individualSummary[item.name].total++;
+            });
+
+            let sumIdx = 1;
+            Object.keys(individualSummary).forEach(name => {
+                const stats = individualSummary[name];
+                sheet2Data.push([
+                    sumIdx++,
+                    name,
+                    stats.dayoff,
+                    stats.sick,
+                    stats.personal,
+                    stats.annual,
+                    stats.total
+                ]);
+            });
+
+            // 3. Create Workbook and Sheets using SheetJS
+            const wb = XLSX.utils.book_new();
+            
+            const ws1 = XLSX.utils.aoa_to_sheet(sheet1Data);
+            const ws2 = XLSX.utils.aoa_to_sheet(sheet2Data);
+
+            // Add basic cell sizing metadata for cleaner layout
+            ws1['!cols'] = [
+                { wch: 8 },  // Index
+                { wch: 25 }, // Name
+                { wch: 30 }, // Shift
+                { wch: 15 }, // Date
+                { wch: 20 }, // Leave Type
+                { wch: 40 }  // Reason
+            ];
+
+            ws2['!cols'] = [
+                { wch: 8 },  // Index
+                { wch: 25 }, // Name
+                { wch: 22 }, // Dayoff
+                { wch: 18 }, // Sick
+                { wch: 18 }, // Personal
+                { wch: 18 }, // Annual
+                { wch: 20 }  // Total
+            ];
+
+            // Append sheets
+            XLSX.utils.book_append_sheet(wb, ws1, "ລາຍການພັກ-ລາ ລະອຽດ");
+            XLSX.utils.book_append_sheet(wb, ws2, "ສະຫຼຸບລາຍບຸກຄົນ");
+
+            // 4. Trigger Download
+            const fileName = `ລາຍງານພັກລາ_CallCenter_${selectedMonth}_${selectedYear}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+            showToast(`ສ້າງໄຟລ໌ Excel ປະຈຳເດືອນ ${monthText} ສຳເລັດແລ້ວ!`, 'success');
+        };
+
+        // --- 6. CONTROLLER & ACTION LOGIC ---
+
+        // Handle Filter Type selection
+        window.setFilter = function(filterType) {
+            currentFilter = filterType;
+            
+            // Toggle active classes on filter buttons
+            if (filterType === 'all') {
+                filterBtnAll.className = "px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-blue-600 text-white shadow-sm";
+                filterBtnToday.className = "px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200";
+            } else if (filterType === 'today') {
+                filterBtnAll.className = "px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200";
+                filterBtnToday.className = "px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-blue-600 text-white shadow-sm";
+            } else {
+                filterBtnAll.className = "px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200";
+                filterBtnToday.className = "px-4 py-1.5 rounded-lg text-sm font-medium transition-colors bg-slate-100 text-slate-600 hover:bg-slate-200";
+            }
+            
+            updateUI();
+        };
+
+        // Handle specific date selection filter
+        window.handleDateFilterChange = function(dateValue) {
+            if (!dateValue) return;
+            selectedFilterDate = dateValue;
+            setFilter('specific');
+        };
+
+        // Handle adding a new leave schedule
+        leaveForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('empName').value.trim();
+            const shift = document.getElementById('empShift').value;
+            const date = document.getElementById('leaveDate').value;
+            const type = document.getElementById('leaveType').value;
+            const reason = document.getElementById('leaveReason').value.trim();
+
+            if (!name || !shift || !date || !type) return;
+
+            // Check if employee is already listed off for this date
+            const duplicate = leaves.find(item => item.name.toLowerCase() === name.toLowerCase() && item.date === date);
+            if (duplicate) {
+                showToast(`ພະນັກງານຄົນນີ້ ມີລາຍການພັກ/ລາ ໃນວັນທີນີ້ແລ້ວ!`, 'error');
+                return;
+            }
+
+            const newLeave = {
+                id: Date.now().toString(),
+                name,
+                shift,
+                date,
+                type,
+                reason
+            };
+
+            leaves.push(newLeave);
+            
+            // Clear inputs
+            document.getElementById('empName').value = '';
+            document.getElementById('leaveReason').value = '';
+            
+            // Stay on the date context that was added
+            selectedFilterDate = date;
+            filterDateInput.value = date;
+            setFilter('specific');
+            
+            showToast(`ເພີ່ມຂໍ້ມູນການພັກ-ລາ ຂອງ ${name} ຮຽບຮ້ອຍ`, 'success');
+        });
+
+        // Handle deleting leave item
+        window.deleteLeave = function(id) {
+            const index = leaves.findIndex(item => item.id === id);
+            if (index !== -1) {
+                const name = leaves[index].name;
+                leaves.splice(index, 1);
+                updateUI();
+                showToast(`ລຶບຂໍ້ມູນການພັກ-ລາ ຂອງ ${name} ແລ້ວ`, 'delete');
+            }
+        };
+
+        // --- 7. UTILITY FUNCTIONS ---
+
+        // Simple HTML Escaping for security
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, 
+                tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag)
+            );
+        }
+
+        // Custom Toast Notifications
+        let toastTimeout;
+        function showToast(message, status = 'success') {
+            toastMessage.textContent = message;
+            
+            // Set styles and icon according to status type
+            if (status === 'success') {
+                toastIcon.className = 'inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-emerald-500 bg-emerald-50 rounded-lg';
+                toastIcon.innerHTML = `
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5Zm3.707 8.207-4 4a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L9 10.586l3.293-3.293a1 1 0 0 1 1.414 1.414Z"/>
+                    </svg>
+                `;
+            } else if (status === 'error') {
+                toastIcon.className = 'inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-rose-500 bg-rose-50 rounded-lg';
+                toastIcon.innerHTML = `
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/>
+                    </svg>
+                `;
+            } else { // Delete or default warning status
+                toastIcon.className = 'inline-flex items-center justify-center flex-shrink-0 w-8 h-8 text-slate-500 bg-slate-100 rounded-lg';
+                toastIcon.innerHTML = `
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9z" clip-rule="evenodd"/>
+                    </svg>
+                `;
+            }
+
+            // Slide In Toast
+            toast.classList.remove('translate-y-full', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            
+            if (toastTimeout) clearTimeout(toastTimeout);
+            
+            // Slide Out Toast after 3.5 seconds
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-full', 'opacity-0');
+            }, 3500);
+        }
+
+        // --- 8. RUN ON START ---
+        window.onload = function() {
+            renderLiveDate();
+            
+            // Hook monthly UI update triggers on month/year dropdown adjustments
+            reportMonthEl.addEventListener('change', renderMonthlySummary);
+            reportYearEl.addEventListener('change', renderMonthlySummary);
+            
+            // Start default filtered view to today
+            setFilter('today');
+        };
+    </script>
+</body>
+</html>
